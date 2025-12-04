@@ -1,0 +1,154 @@
+/*questions 1 and 2
+select 'olist_customers_dataset' as table_name, count(*) as row_count
+from olist_customers_dataset
+union all
+select 'olist_order_items_dataset' as table_name, count(*) as row_count
+from olist_order_items_dataset
+union all
+select 'olist_order_payments_dataset' as table_name, count(*) as row_count
+from olist_order_payments_dataset
+union all
+select 'olist_orders_dataset' as table_name, count(*) as row_count
+from olist_orders_dataset
+union all
+select 'olist_products_dataset' as table_name, count(*) as row_count
+from olist_products_dataset
+union all
+select 'olist_sellers_dataset' as table_name, count(*) as row_count
+from olist_sellers_dataset
+union all
+select 'product_category_name_translation' as table_name, count(*) as row_count
+from product_category_name_translation;
+*/
+
+/*questions 3 and 4
+select
+    c.customer_unique_id,
+    sum(p.payment_value::numeric) as total_payment_amount
+from olist_order_payments_dataset p
+join olist_orders_dataset o
+    on p.order_id = o.order_id
+join olist_customers_dataset c
+    on o.customer_order_id = c.customer_order_id
+group by c.customer_unique_id
+order by total_payment_amount desc
+limit 5;
+*/
+
+/*questions 5 and 6
+select
+  customer_unique_id,
+  total_orders,
+  coalesce(total_orders - lead(total_orders) over (order by total_orders desc, customer_unique_id asc),0) as diff_from_next
+from (
+  select
+    c.customer_unique_id,
+    count(o.order_id) as total_orders
+  from olist_customers_dataset c
+  join olist_orders_dataset o
+    on c.customer_order_id = o.customer_order_id
+  group by c.customer_unique_id
+) t
+order by total_orders desc, customer_unique_id asc
+limit 5;
+*/
+/*
+questions 7 and 8
+select
+  c.customer_unique_id,
+  date_part('year', o.order_purchase_timestamp) as order_year,
+  count(o.order_id) as orders_in_year,
+  sum(count(o.order_id)) over (
+    partition by c.customer_unique_id
+    order by date_part('year', o.order_purchase_timestamp)
+  ) as running_total_orders
+from olist_customers_dataset c
+join olist_orders_dataset o
+  on c.customer_order_id = o.customer_order_id
+where c.customer_unique_id in (
+  select customer_unique_id
+  from (
+    select
+      c2.customer_unique_id,
+      count(o2.order_id) as total_orders
+    from olist_customers_dataset c2
+    join olist_orders_dataset o2
+      on c2.customer_order_id = o2.customer_order_id
+    group by c2.customer_unique_id
+    order by total_orders desc, c2.customer_unique_id asc
+    limit 5
+  ) t
+)
+group by
+  c.customer_unique_id,
+  date_part('year', o.order_purchase_timestamp)
+order by
+  c.customer_unique_id,
+  order_year;
+  */
+
+/*question 9 and 10
+
+select
+  round(avg(order_total)::numeric, 2) as avg_order_cost
+from (
+  select
+    order_id,
+    sum(payment_value) as order_total
+  from olist_order_payments_dataset
+  group by order_id
+) IcannamethiswhateverIwantsoIamnamingitthelongestwordintheenglishlanguagepneumonoultramicroscopicsilicovolcanoconiosis;
+*/
+/*question 11 and 12
+select
+  count(*) as orders_above_avg
+from (
+  select
+    order_id,
+    sum(payment_value) as order_total
+  from olist_order_payments_dataset
+  group by order_id
+) t
+where order_total > (
+  select round(avg(order_total)::numeric, 2)
+  from (
+    select
+      order_id,
+      sum(payment_value) as order_total
+    from olist_order_payments_dataset
+    group by order_id
+  ) IcannamethiswhateverIwantsoIamnamingitthelongestwordintheenglishlanguagepneumonoultramicroscopicsilicovolcanoconiosis
+);
+
+*/
+/* questions 13 and 14
+select
+  seller_id,
+  count(*) as total_items_sold
+from olist_order_items_dataset
+group by seller_id
+order by total_items_sold desc
+limit 5;
+*/
+
+/* questions 15 and 16
+select
+  order_id,
+  count(*) as total_items,
+  avg(price - freight_value) as avg_profit_per_order
+from olist_order_items_dataset
+group by order_id
+order by total_items desc
+limit 5;
+*/
+
+/*questions 17 and 18
+select
+  order_id,
+  sum(price + freight_value) as total_cost,
+  count(*) as total_items
+from olist_order_items_dataset
+group by order_id
+order by total_cost desc
+limit 5;
+*/
